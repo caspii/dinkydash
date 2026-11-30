@@ -1,0 +1,47 @@
+{# Three schedules behind one choice. Every panel is in the markup, so the form
+   works with no script; the script hides the two that are not chosen and
+   disables what is in them, because a hidden control still takes part in the
+   browser's own validation and cannot be reached to be put right. Only the
+   chosen schedule is read back, whatever the others hold. #}
+<div class="picker words">
+    {% for value, text in (('daily', 'Every day'), ('days', 'On certain days'), ('every', 'Every few days')) %}
+    <input type="radio" id="s-{{ value }}" name="schedule_mode" value="{{ value }}" {{ 'checked' if schedule_mode == value }} {{ field_access(name, help) }}>
+    <label for="s-{{ value }}">{{ text }}</label>
+    {% endfor %}
+</div>
+<div class="schedule-panel" data-schedule="days">
+    <div class="picker words" role="group" aria-label="Days it's due">
+        {% for key, day in weekdays %}
+        <input type="checkbox" id="d-{{ key }}" name="days" value="{{ key }}" {{ 'checked' if key in chosen_days }}>
+        <label for="d-{{ key }}"><span aria-hidden="true">{{ day[:3] }}</span><span class="sr-only">{{ day }}</span></label>
+        {% endfor %}
+    </div>
+    <p class="hint">It shows on these days only.</p>
+</div>
+<div class="schedule-panel" data-schedule="every">
+    <div class="date-parts">
+        <div class="field">
+            <label for="f-every">Days apart</label>
+            <input type="text" id="f-every" name="every" value="{{ item.get('every', '') }}" inputmode="numeric" autocomplete="off" placeholder="e.g. 2">
+        </div>
+        <div class="field">
+            <label for="f-starting">First day</label>
+            <input type="date" id="f-starting" name="starting" value="{{ item.get('starting') or today }}">
+        </div>
+    </div>
+    <p class="hint">2 is every other day. For every two weeks, enter 14 and pick the first day it's due.</p>
+</div>
+<script>
+(() => {
+    const group = document.currentScript.closest('fieldset');
+    const show = () => {
+        const mode = group.querySelector('input[name=schedule_mode]:checked');
+        group.querySelectorAll('[data-schedule]').forEach(panel => {
+            panel.hidden = !mode || panel.dataset.schedule !== mode.value;
+            panel.querySelectorAll('input').forEach(input => { input.disabled = panel.hidden; });
+        });
+    };
+    group.addEventListener('change', show);
+    show();
+})();
+</script>

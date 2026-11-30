@@ -294,6 +294,12 @@
         /* The emoji field: the quick picks, None, and "More…" — a button drawn as one more chip,
            hidden until emoji-picker.js has a dialog to open behind it. */
         .picker label.text { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+        /* Chips that carry a word: the chore schedule and its weekdays. */
+        .picker.words label { padding: 0 0.875rem; font-size: 0.8125rem; font-weight: 700; color: var(--text-mid); }
+        .picker.words input:checked + label { color: var(--accent-dark); }
+        .schedule-panel { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
+        .schedule-panel[hidden] { display: none; }
+        .schedule-panel .date-parts { align-items: end; }
         .picker .more {
             display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
             min-width: 2.875rem; height: 2.875rem; padding: 0 0.875rem 0 0.75rem;

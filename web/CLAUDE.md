@@ -9,7 +9,7 @@ file holds the ones that only bite here. Sizing conventions are in the root unde
 **Adding a field to a settings section.** Add a tuple to the section's `fields` list in
 `web/routes/settings.py` — `(name, label, kind, required, help)`. The list template and the edit
 form both render from it, and `parse_field` reads it back. `kind` is one of `text`, `url`, `date`,
-`monthday`, `textarea`, `checkbox`, `emoji`, `color`, `people`, `emails`. A new `kind` needs a
+`monthday`, `textarea`, `checkbox`, `emoji`, `color`, `people`, `emails`, `schedule`. A new `kind` needs a
 branch in `parse_field` and a branch in `web/templates/settings/edit.html`; nothing else.
 
 **Validation errors belong to fields.** `validate` maps field names to messages. The editor links
@@ -23,6 +23,15 @@ editable in settings and are omitted from countdowns until repaired.
 them in that order. Reordering People or chores must not change it. The rotation picker moves
 checked inputs in the DOM; without JavaScript, its update/move buttons redisplay the submitted
 draft. Only Save persists it. Keep an initial hidden Save button so Enter still saves.
+
+**The `schedule` kind writes three keys and is a field of none of them.** A chore is due every
+day, on certain weekdays (`days`), or every few days (`every` with `starting`), and
+`settings/_schedule.html` offers the three as one choice. `apply_schedule` replaces `parse_field`
+for it: it removes all of `SCHEDULE_KEYS` and writes back only the chosen schedule's, so a stored
+chore never holds a weekday list beside an interval and "Every day" leaves no key at all. A wrong
+value is kept as typed for `validate`, whose message hangs on the field's own name. Every panel is
+in the markup and a script hides the two not chosen, so the form works without one. Whether a
+chore is due, and whose turn it is, is `context.chore_turn` and nothing in `web/` decides it.
 
 **`date` means a date of birth, and it is bounded.** The input carries `min` and `max` of
 1900-01-01 and today, and `validate` refuses anything outside them, naming the year it received.

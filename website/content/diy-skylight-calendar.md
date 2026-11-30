@@ -16,7 +16,7 @@ Here's exactly how, using [DinkyDash](https://github.com/caspii/dinkydash), our 
 Your DIY calendar shows everything on one glanceable screen, refreshed automatically:
 
 - **Today's events** from Google Calendar (or any calendar with an iCal link)
-- **A chore chart** that rotates between kids automatically every day
+- **A chore chart** that rotates between kids automatically
 - **Countdowns** to birthdays, holidays and the dates everyone keeps asking about
 - **A daily headline written by AI** — fresh every day, and written around your family
 

@@ -1,7 +1,7 @@
 ---
 title: A Digital Calendar and Chore Chart in One Screen
 template: page.html
-description: Put the family calendar and the kids' chore chart on one wall screen, with chores that rotate every day. No hardware to buy, and free if you run it yourself.
+description: Put the family calendar and the kids' chore chart on one wall screen, with chores that rotate on their own. No hardware to buy, and free if you run it yourself.
 ---
 
 Every family runs the same two systems: a calendar (who needs to be where) and a chore chart (who's doing what). And in most kitchens they live in different places — the calendar on someone's phone, the chore chart on paper that stops being true by Wednesday.
@@ -16,7 +16,7 @@ Putting both on one always-on screen changes the dynamic: **kids check the scree
 
 Paper chore charts fail for a predictable reason: someone has to maintain them, and re-negotiate them every time a kid declares "I did it yesterday!"
 
-DinkyDash handles this with automatic rotation. You define each recurring chore once — say, *set the table* and *feed the dog* — and list who's in the rotation. Every day, the assignment advances automatically and appears on the dashboard next to the child's name:
+DinkyDash handles this with automatic rotation. You define each recurring chore once — say, *set the table* and *feed the dog* — and list who's in the rotation. A chore can be for every day, for certain days like bin day, or for every few days. Each time it's due, the turn moves to the next person and appears on the dashboard next to their name:
 
 > 🍽️ Set table — **Jun** &nbsp;&nbsp; 🐕 Feed dog — **Mina**
 
@@ -26,7 +26,7 @@ Nobody negotiates with a screen. The rotation is provably fair (it cycles throug
 
 | Option | Cost | Chore features |
 |---|---|---|
-| **DinkyDash** (screen you own) | Free to self-host; hosted $39/yr or $6/mo | Automatic daily rotation |
+| **DinkyDash** (screen you own) | Free to self-host; hosted $39/yr or $6/mo | Automatic rotation |
 | **DAKboard** (screen you own) | Free tier; $6–10/mo | Chore columns per child, points and rewards — paid plans only |
 | **Skylight Calendar** | $299.99–$599.99 | Chore chart free; rewards need Plus ($79/yr) |
 | **Hearth Display** | $699 + $9/mo ($86.40/yr) | Routines and task assignments |

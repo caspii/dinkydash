@@ -28,7 +28,7 @@
     <button type="submit" name="action" value="save" hidden tabindex="-1"></button>
     {% endif %}
     {% for name, label, kind, required, help in section.fields %}
-    {% set grouped = kind in ('monthday', 'color', 'emoji', 'people') %}
+    {% set grouped = kind in ('monthday', 'color', 'emoji', 'people', 'schedule') %}
     <{{ 'fieldset' if grouped else 'div' }} class="field" {% if grouped %}id="f-{{ name }}" tabindex="-1" {{ field_access(name, help) }}{% endif %}>
         {% if grouped %}<legend>{{ label }}</legend>
         {% elif kind != 'checkbox' %}<label for="f-{{ name }}">{{ label }}</label>{% endif %}
@@ -123,6 +123,9 @@
 
         {% elif kind == 'people' %}
             {% include "settings/_rotation.html" %}
+
+        {% elif kind == 'schedule' %}
+            {% include "settings/_schedule.html" %}
         {% endif %}
 
         {% if problems.get(name) %}<div class="field-error" id="error-{{ name }}">{{ problems[name] }}</div>{% endif %}

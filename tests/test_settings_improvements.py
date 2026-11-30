@@ -195,7 +195,7 @@ def test_enter_defaults_to_save_not_a_rotation_action(household):
 def test_empty_participants_and_bad_email_link_errors_to_controls(household):
     client, store, _ = household
     html = client.post('/settings/recurring/tableaaa', data={'title': 'Keep this'}).get_data(as_text=True)
-    assert 'Choose at least one person.' in html
+    assert 'Nobody is ticked for this chore. Tick at least one person under “Whose turn”.' in html
     for field in Form(html).controls(name='choices'):
         assert field['aria-invalid'] == 'true'
         assert 'error-choices' in field['aria-describedby'].split()
@@ -226,3 +226,91 @@ def test_picker_names_and_disabled_list_boundaries(household):
     assert 'disabled' in controls[0] and 'disabled' not in controls[1]
     assert 'disabled' not in controls[2] and 'disabled' in controls[3]
     assert controls[1]['aria-label'] == 'Move Set the table down'
+
+
+def chore_form(**extra):
+    return MultiDict([('title', 'Bins'), ('choices', 'Riley'), ('choices', 'Avery'),
+                      *[(k, v) for k, values in extra.items()
+                        for v in (values if isinstance(values, list) else [values])]])
+
+
+def test_a_chore_saved_for_certain_days_keeps_only_those(household):
+    client, store, _ = household
+    url = '/settings/recurring/tableaaa'
+    data = chore_form(schedule_mode='days', days=['sat', 'mon'], every='9', starting='2026-01-01')
+    assert client.post(url, data=data).status_code == 302
+    chore = store.load_config()['recurring'][0]
+    assert chore['days'] == ['mon', 'sat']
+    assert 'every' not in chore and 'starting' not in chore
+    html = client.get(url).get_data(as_text=True)
+    assert [x['value'] for x in Form(html).controls(name='days') if 'checked' in x] == ['mon', 'sat']
+    assert 'checked' in Form(html).controls(name='schedule_mode', value='days')[0]
+    assert 'Mon, Sat' in client.get('/settings/recurring').get_data(as_text=True)
+
+
+def test_a_chore_saved_for_every_few_days_starts_today_unless_told(household):
+    client, store, _ = household
+    url = '/settings/recurring/tableaaa'
+    assert client.post(url, data=chore_form(schedule_mode='every', every='4')).status_code == 302
+    chore = store.load_config()['recurring'][0]
+    today = config_module.today_for(store.load_config())
+    assert (chore['every'], chore['starting']) == (4, today.isoformat())
+    assert 'days' not in chore
+    assert 'Every 4 days' in client.get('/settings/recurring').get_data(as_text=True)
+    data = chore_form(schedule_mode='every', every='14', starting='2026-12-02')
+    assert client.post(url, data=data).status_code == 302
+    chore = store.load_config()['recurring'][0]
+    assert (chore['every'], str(chore['starting'])) == (14, '2026-12-02')
+
+
+def test_going_back_to_every_day_clears_the_schedule(household):
+    client, store, _ = household
+    url = '/settings/recurring/tableaaa'
+    client.post(url, data=chore_form(schedule_mode='days', days='mon'))
+    assert client.post(url, data=chore_form(schedule_mode='daily', days='mon')).status_code == 302
+    chore = store.load_config()['recurring'][0]
+    assert not any(key in chore for key in ('days', 'every', 'starting'))
+
+
+@pytest.mark.parametrize('data, message', [
+    (dict(schedule_mode='days'), 'No days are ticked. Tick the days this chore is due, or choose “Every day”.'),
+    (dict(schedule_mode='every', every=''), 'Enter a number of days from 2 to 365.'),
+    (dict(schedule_mode='every', every='1'), 'Enter a number of days from 2 to 365.'),
+    (dict(schedule_mode='every', every='400'), 'Enter a number of days from 2 to 365.'),
+    (dict(schedule_mode='every', every='two'), 'Enter a number of days from 2 to 365.'),
+    (dict(schedule_mode='every', every='²'), 'Enter a number of days from 2 to 365.'),
+    (dict(schedule_mode='every', every='9' * 5000), 'Enter a number of days from 2 to 365.'),
+    (dict(schedule_mode='every', every='3', starting='soon'), 'Choose the first day it&#39;s due.'),
+])
+def test_a_schedule_that_cannot_work_is_refused_and_shown_again(household, data, message):
+    client, store, _ = household
+    html = client.post('/settings/recurring/tableaaa', data=chore_form(**data)).get_data(as_text=True)
+    assert message in html
+    assert 'href="#f-schedule"' in html
+    assert 'checked' in Form(html).controls(name='schedule_mode', value=data['schedule_mode'])[0]
+    if 'every' in data:
+        assert Form(html).controls(name='every')[0]['value'] == data['every']
+    chore = store.load_config()['recurring'][0]
+    assert not any(key in chore for key in ('days', 'every', 'starting'))
+
+
+def test_a_chore_not_due_today_is_off_the_dashboard_and_the_list_says_when(household):
+    client, store, dashboard = household
+    today = config_module.today_for(store.load_config())
+    tomorrow = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')[(today.weekday() + 1) % 7]
+    client.post('/settings/recurring/tableaaa', data=chore_form(schedule_mode='days', days=tomorrow))
+    page = client.get(dashboard).get_data(as_text=True)
+    assert 'Bins' not in page and 'Water the plants' in page
+    listing = client.get('/settings/recurring').get_data(as_text=True)
+    assert ' on ' + tomorrow.capitalize() in listing
+    assert 'Next: ' in listing
+
+
+def test_a_chore_with_nobody_to_tick_says_where_to_add_them(household):
+    client, store, _ = household
+    config = store.load_config()
+    config['people'] = []
+    store.save_config(config)
+    html = client.post('/settings/recurring/tableaaa', data={'title': 'Bins'}).get_data(as_text=True)
+    assert 'Add someone under People, then come back and tick them.' in html
+    assert 'Tick at least one person' not in html
