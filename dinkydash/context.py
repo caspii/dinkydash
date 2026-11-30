@@ -90,39 +90,134 @@ def compute_special_date_info(special_date, today):
     }
 
 
-def compute_chore_assignments(recurring, today):
-    """Whose turn each recurring job is on `today`.
+# The keys a chore's `days` list holds, Monday first — the order
+# `date.weekday()` counts in.
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
-    Rotation is by day-of-year modulo the number of people, so it keeps in step
-    whether or not the dashboard was switched on yesterday.
+# The longest gap an `every` may name. A chore due less than once a year is a
+# special date.
+LONGEST_INTERVAL = 365
+
+
+def chore_weekdays(chore):
+    """The weekdays a chore is limited to, as sorted `date.weekday()` numbers.
+
+    Empty when it names none, which means it is not limited by weekday. A
+    hand-written file may say `Monday` or `MON`; the first three letters
+    decide, and a word that is not a day is ignored rather than raised, so one
+    typo cannot take the chores off the dashboard.
     """
-    day_of_year = today.timetuple().tm_yday
+    days = chore.get("days")
+    if isinstance(days, str):
+        days = [days]
+    found = set()
+    for day in days or []:
+        key = str(day).strip().lower()[:3]
+        if key in WEEKDAYS:
+            found.add(WEEKDAYS.index(key))
+    return sorted(found)
+
+
+def chore_interval(chore):
+    """`(every, start)` for a chore due every few days, or None.
+
+    `start` is the ordinal of the first day it is due. A chore with no usable
+    `starting` counts from ordinal 1, so the interval still holds. Anything
+    that is not a whole number from 2 to LONGEST_INTERVAL is no interval: one
+    is every day, which is the chore with no schedule at all.
+    """
+    every = chore.get("every")
+    if isinstance(every, bool) or not isinstance(every, (int, str)):
+        return None
+    try:
+        every = int(every)
+    except ValueError:
+        return None
+    if not 2 <= every <= LONGEST_INTERVAL:
+        return None
+    try:
+        start = parse_dob(chore.get("starting")).toordinal()
+    except (TypeError, ValueError):
+        start = 1
+    return every, start
+
+
+def chore_turn(chore, day):
+    """Who has `chore` on `day`, or None when it is not due then.
+
+    Three schedules, read in this order:
+
+    * `days` — only on those weekdays.
+    * `every` and `starting` — every that many days, from that date on.
+    * neither — every day.
+
+    **The turn moves on each day the chore is due, not each calendar day.** A
+    weekly chore stepped by calendar days would advance seven places between
+    one Monday and the next, which for seven people is no rotation at all. So
+    the position is the count of due days up to this one, modulo the number of
+    people. It is a function of the date alone: nothing is stored, and a
+    dashboard switched off for a month comes back on the right person.
+
+    The every-day chore counts by day of the year, the scheduled ones from a
+    fixed day, so neither depends on when the chore was added.
+    """
+    choices = chore.get("choices") or []
+    if not choices:
+        return None
+    weekdays = chore_weekdays(chore)
+    if weekdays:
+        if day.weekday() not in weekdays:
+            return None
+        # Ordinal 1 is a Monday, so this is whole weeks since then.
+        week = (day.toordinal() - 1) // 7
+        turn = week * len(weekdays) + weekdays.index(day.weekday())
+    else:
+        interval = chore_interval(chore)
+        if interval:
+            every, start = interval
+            since = day.toordinal() - start
+            if since < 0 or since % every:
+                return None
+            turn = since // every
+        else:
+            turn = day.timetuple().tm_yday
+    return choices[turn % len(choices)]
+
+
+def compute_chore_assignments(recurring, today):
+    """Whose turn each chore due on `today` is. A chore not due is left out."""
     assignments = []
     for chore in recurring or []:
-        choices = chore.get("choices") or []
-        if not choices:
+        assigned_to = chore_turn(chore, today)
+        if assigned_to is None:
             continue
         assignments.append({
             "emoji": chore.get("emoji", ""),
             "title": chore["title"],
-            "assigned_to": choices[day_of_year % len(choices)],
+            "assigned_to": assigned_to,
         })
     return assignments
 
 
-def upcoming_for(chore, today, days=7):
-    """Who is up for `chore` on each of the next `days` days."""
-    choices = chore.get("choices") or []
-    if not choices:
-        return []
-    out = []
-    for offset in range(days):
-        d = date.fromordinal(today.toordinal() + offset)
-        out.append({
-            "date": d,
-            "assigned_to": choices[d.timetuple().tm_yday % len(choices)],
-        })
-    return out
+def next_turn(chore, today):
+    """The first day from `today` on that `chore` is due, and whose turn it is.
+
+    None for a chore with nobody in its rotation. The search is bounded by the
+    longest interval: a weekday comes round within seven days, an interval
+    within LONGEST_INTERVAL of its start.
+    """
+    if not chore.get("choices"):
+        return None
+    first = today.toordinal()
+    interval = chore_interval(chore)
+    if interval and not chore_weekdays(chore):
+        first = max(first, interval[1])
+    for ordinal in range(first, first + LONGEST_INTERVAL + 1):
+        day = date.fromordinal(ordinal)
+        assigned_to = chore_turn(chore, day)
+        if assigned_to is not None:
+            return {"date": day, "assigned_to": assigned_to}
+    return None
 
 
 def build_countdowns(people, special_dates, today, limit=None):

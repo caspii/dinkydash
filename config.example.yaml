@@ -66,7 +66,14 @@ pets:
     avatar_emoji: "🐕"
     invented: true
 
-# Rotated one person per day, by day of the year, in the order listed.
+# Each chore goes round the people listed, in order. It is due every day
+# unless it says otherwise, and the turn moves to the next person each time
+# it is due. Two ways to say otherwise:
+#
+#     days: ["mon", "thu"]       # only on these days
+#
+#     every: 14                  # every 14 days...
+#     starting: "2026-01-07"     # ...counted from this one
 recurring:
   - title: "Set the table"
     emoji: "🍽"

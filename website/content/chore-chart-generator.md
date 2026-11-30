@@ -17,7 +17,7 @@ faq:
   - q: Where are the names saved?
     a: In the link, and only there. We don't store the chart. Anyone with the link can see the names, so send it the way you'd hand over a paper chart.
   - q: How is this different from the DinkyDash dashboard?
-    a: This page makes a chart you tick, on paper or on a phone, for one week. The dashboard hangs on a wall screen. It shows whose turn each chore is, the turn changes every day, and there's nothing to tick.
+    a: This page makes a chart you tick, on paper or on a phone, for one week. The dashboard hangs on a wall screen. It shows whose turn each chore is, the turn moves on by itself, and there's nothing to tick.
 ---
 
 ## Filling in the week
@@ -80,4 +80,4 @@ Each chore moves to the next child when the week changes. The week follows the M
 In the link, and only there. We don't store the chart. Anyone with the link can see the names, so send it the way you'd hand over a paper chart.
 
 **How is this different from the DinkyDash dashboard?**
-This page makes a chart you tick, on paper or on a phone, for one week. The dashboard hangs on a wall screen. It shows whose turn each chore is, the turn changes every day, and there's nothing to tick.
+This page makes a chart you tick, on paper or on a phone, for one week. The dashboard hangs on a wall screen. It shows whose turn each chore is, the turn moves on by itself, and there's nothing to tick.

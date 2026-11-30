@@ -275,7 +275,7 @@
                 <div class="row-sub">
                     {# The titles, not a count: a starter job left behind — "Feed
                        Biscuit" after Biscuit has gone — should be visible from here. #}
-                    {% if counts.recurring and counts.recurring <= 3 %}{{ config.recurring | map(attribute='title') | join(' · ') }}{% else %}{{ counts.recurring }} chore{{ "s" if counts.recurring != 1 }}, rotating daily{% endif %}{% if counts.jobs_unassigned %}
+                    {% if counts.recurring and counts.recurring <= 3 %}{{ config.recurring | map(attribute='title') | join(' · ') }}{% else %}{{ counts.recurring }} chore{{ "s" if counts.recurring != 1 }}{% endif %}{% if counts.jobs_unassigned %}
                     &middot; <span style="color:var(--amber-dark);font-weight:700;">{{ counts.jobs_unassigned }} with nobody assigned</span>{% endif %}
                 </div>
             </div>{{ icons.chevron() }}

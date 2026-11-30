@@ -23,7 +23,8 @@ from dinkydash import lifecycle, schedule, screens
 from dinkydash.calendars import FeedError, addresses, describe_feed, feed_label
 from dinkydash.claude_client import GenerationError
 from dinkydash.clock import CLOCKS, DEFAULT_CLOCK, clock_of, format_time
-from dinkydash.context import compute_birthday_info, parse_monthday, upcoming_for
+from dinkydash.context import (LONGEST_INTERVAL, WEEKDAYS, chore_interval, chore_weekdays,
+                               compute_birthday_info, next_turn, parse_monthday)
 from dinkydash.runner import refresh_calendars
 from dinkydash.runner import run as run_generation
 from web import CLOUD
@@ -126,12 +127,14 @@ SECTIONS = {
         "title": "Chores",
         "singular": "chore",
         "add_label": "Add a chore",
-        "blurb": "Chores hand over at midnight and keep to the order you set. Nobody ticks anything off.",
+        "blurb": "A chore shows on the days it's due, with whose turn it is. The turn moves to "
+                 "the next person each time, in the order you set. Nobody ticks anything off.",
         "fields": [
             ("title", "Chore", "text", True, ""),
             ("emoji", "Emoji", "emoji", False, ""),
+            ("schedule", "How often", "schedule", False, ""),
             ("choices", "Whose turn, in order", "people", True,
-             "Rotates one person per day, by day of the year."),
+             "Moves to the next person each time the chore is due."),
         ],
     },
     "special_dates": {
@@ -181,6 +184,13 @@ EMOJI_SUGGESTIONS = {
     "recurring": ["🍽", "🦴", "🗑", "🧺", "🛏", "🌱", "🧹", "📦"],
     "special_dates": ["🎄", "☀️", "🚂", "🎃", "✈️", "🎆", "🥚", "🍂"],
 }
+
+# What the schedule field writes into a chore. None of them is a field of its
+# own: one control decides which are present, and a chore with none is due
+# every day.
+SCHEDULE_KEYS = ("days", "every", "starting")
+
+DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",
           "August", "September", "October", "November", "December"]
@@ -238,6 +248,94 @@ def parse_field(field, form, existing):
     return value
 
 
+# A message is read twice: beside its field, and alone in the summary at the
+# top of the form. So each one names what is missing and where to put it.
+NOBODY_CHOSEN = "Nobody is ticked for this chore. Tick at least one person under “Whose turn”."
+NOBODY_TO_CHOOSE = ("There's nobody to give this chore to yet. Add someone under People, "
+                    "then come back and tick them.")
+
+
+def schedule_mode(chore):
+    """Which of the three schedules a chore, or a draft of one, is on.
+
+    By the keys present rather than their values, so a draft with no day
+    ticked yet is still redisplayed on the days panel.
+    """
+    if "days" in chore:
+        return "days"
+    if "every" in chore:
+        return "every"
+    return "daily"
+
+
+def apply_schedule(chore, form, today):
+    """Write the posted schedule into `chore`, replacing whatever it had.
+
+    Only the chosen schedule's keys are kept, so the file never holds a
+    weekday list beside an interval. What was typed is kept as typed when it
+    is wrong: `validate` names the problem and the form shows it again.
+    """
+    for key in SCHEDULE_KEYS:
+        chore.pop(key, None)
+    mode = form.get("schedule_mode")
+    if mode == "days":
+        ticked = form.getlist("days")
+        chore["days"] = [day for day in WEEKDAYS if day in ticked]
+    elif mode == "every":
+        every = form.get("every", "").strip()
+        chore["every"] = int(every) if every.isdigit() else every
+        # An empty date is today: "every 4 days" with nothing else said means
+        # starting now.
+        chore["starting"] = form.get("starting", "").strip() or today.isoformat()
+
+
+def schedule_problem(chore):
+    """What is wrong with a chore's schedule, or None."""
+    mode = schedule_mode(chore)
+    if mode == "days" and not chore_weekdays(chore):
+        return "No days are ticked. Tick the days this chore is due, or choose “Every day”."
+    if mode == "every":
+        if chore_interval(chore) is None:
+            return f"Enter a number of days from 2 to {LONGEST_INTERVAL}."
+        try:
+            datetime.strptime(str(chore.get("starting")), "%Y-%m-%d")
+        except ValueError:
+            return "Choose the first day it's due."
+    return None
+
+
+def describe_schedule(chore):
+    """A chore's schedule in a few words, or "" when it is due every day."""
+    weekdays = chore_weekdays(chore)
+    if len(weekdays) == 1:
+        return f"{DAY_NAMES[weekdays[0]]}s"
+    if weekdays:
+        return ", ".join(DAY_NAMES[day][:3] for day in weekdays)
+    interval = chore_interval(chore)
+    if not interval:
+        return ""
+    every = interval[0]
+    if every == 2:
+        return "Every other day"
+    if every == 7:
+        return "Every week"
+    if every % 7 == 0:
+        return f"Every {every // 7} weeks"
+    return f"Every {every} days"
+
+
+def describe_turn(chore, today):
+    """Who is next on a chore and, unless that is today, when."""
+    turn = next_turn(chore, today)
+    if turn is None:
+        return ""
+    ahead = (turn["date"] - today).days
+    if ahead == 0:
+        return turn["assigned_to"]
+    when = turn["date"].strftime("%a" if ahead < 7 else "%-d %b")
+    return f"{turn['assigned_to']} · {when}"
+
+
 def validate(section, item, today):
     """Return field names mapped to human-readable validation errors.
 
@@ -249,8 +347,7 @@ def validate(section, item, today):
     for name, label, kind, required, _help in section["fields"]:
         value = item.get(name)
         if required and not value:
-            problems[name] = ("Choose at least one person." if kind == "people"
-                              else f"{label} is needed.")
+            problems[name] = (NOBODY_CHOSEN if kind == "people" else f"{label} is needed.")
         if kind == "date" and value:
             try:
                 dob = datetime.strptime(str(value), "%Y-%m-%d").date()
@@ -274,6 +371,10 @@ def validate(section, item, today):
                     problems[name] = (f"“{address}” is not an email address. Use the address "
                                       "on the invitation, like sam@example.com.")
                     break
+        if kind == "schedule":
+            problem = schedule_problem(item)
+            if problem:
+                problems[name] = problem
         if kind == "emoji" and value and not one_emoji(str(value)):
             problems[name] = "Choose one emoji."
     return problems
@@ -534,7 +635,8 @@ def section_list(section_name):
     if section_name == "people":
         extras["birthdays"] = [compute_birthday_info(p, today) for p in items]
     if section_name == "recurring":
-        extras["turns"] = [upcoming_for(c, today, days=1) for c in items]
+        extras["turns"] = [describe_turn(c, today) for c in items]
+        extras["schedules"] = [describe_schedule(c) for c in items]
     if section_name == "special_dates":
         extras["dates"] = []
         for item in items:
@@ -579,7 +681,10 @@ def section_edit(section_name, item_id):
     if request.method == "POST":
         submitted = dict(item)
         for field in section["fields"]:
-            submitted[field[0]] = parse_field(field, request.form, item)
+            if field[2] == "schedule":
+                apply_schedule(submitted, request.form, today)
+            else:
+                submitted[field[0]] = parse_field(field, request.form, item)
 
         if section_name == "recurring" and (request.form.get("move_choice")
                                             or request.form.get("action") == "update_choices"):
@@ -597,6 +702,8 @@ def section_edit(section_name, item_id):
             item = submitted
         else:
             problems = validate(section, submitted, today)
+            if problems.get("choices") == NOBODY_CHOSEN and not config_module.people_names(config):
+                problems["choices"] = NOBODY_TO_CHOOSE
             if not problems:
                 # The mark `starter_config` puts on an invented person or pet.
                 # Saving the form is the touch that makes the item theirs,
@@ -647,7 +754,10 @@ def section_edit(section_name, item_id):
         emoji_field=next((f[0] for f in section["fields"] if f[2] == "emoji"), None),
         colors=config_module.AVATAR_COLORS, people=participants,
         draft_changed=any((item.get(name) or None) != (saved_item.get(name) or None)
-                          for name, *_ in section["fields"]),
+                          for name in (*(f[0] for f in section["fields"]), *SCHEDULE_KEYS)),
+        schedule_mode=schedule_mode(item), weekdays=list(zip(WEEKDAYS, DAY_NAMES)),
+        chosen_days=[WEEKDAYS[day] for day in chore_weekdays(item)],
+        longest_interval=LONGEST_INTERVAL, today=today.isoformat(),
         removal=removal_prompt(config, section, saved_item) if not is_new else None,
         # Where to find a link is for somebody who has not pasted one yet, or
         # whose link has just failed. A working calendar does not need it.
