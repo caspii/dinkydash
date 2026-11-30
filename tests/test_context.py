@@ -181,6 +181,11 @@ class TestChoreOnCertainDays:
         chore = {"title": "Bins", "choices": self.people, "days": ["funday"]}
         assert len(due_days(chore, date(2026, 11, 30), 7)) == 7
 
+    @pytest.mark.parametrize("days", [2, True, 1.5, {"mon": True}, None, []])
+    def test_days_that_are_not_a_list_leave_it_due_every_day(self, days):
+        chore = {"title": "Bins", "choices": self.people, "days": days}
+        assert len(due_days(chore, date(2026, 11, 30), 7)) == 7
+
     def test_next_turn_finds_the_coming_day(self):
         bins = {"title": "Bins", "choices": self.people, "days": ["mon"]}
         turn = next_turn(bins, date(2026, 12, 2))

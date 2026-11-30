@@ -278,6 +278,8 @@ def test_going_back_to_every_day_clears_the_schedule(household):
     (dict(schedule_mode='every', every='1'), 'Enter a number of days from 2 to 365.'),
     (dict(schedule_mode='every', every='400'), 'Enter a number of days from 2 to 365.'),
     (dict(schedule_mode='every', every='two'), 'Enter a number of days from 2 to 365.'),
+    (dict(schedule_mode='every', every='²'), 'Enter a number of days from 2 to 365.'),
+    (dict(schedule_mode='every', every='9' * 5000), 'Enter a number of days from 2 to 365.'),
     (dict(schedule_mode='every', every='3', starting='soon'), 'Choose the first day it&#39;s due.'),
 ])
 def test_a_schedule_that_cannot_work_is_refused_and_shown_again(household, data, message):
@@ -300,7 +302,8 @@ def test_a_chore_not_due_today_is_off_the_dashboard_and_the_list_says_when(house
     page = client.get(dashboard).get_data(as_text=True)
     assert 'Bins' not in page and 'Water the plants' in page
     listing = client.get('/settings/recurring').get_data(as_text=True)
-    assert ' · ' + tomorrow.capitalize() in listing
+    assert ' on ' + tomorrow.capitalize() in listing
+    assert 'Next: ' in listing
 
 
 def test_a_chore_with_nobody_to_tick_says_where_to_add_them(household):

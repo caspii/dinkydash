@@ -283,7 +283,10 @@ def apply_schedule(chore, form, today):
         chore["days"] = [day for day in WEEKDAYS if day in ticked]
     elif mode == "every":
         every = form.get("every", "").strip()
-        chore["every"] = int(every) if every.isdigit() else every
+        try:
+            chore["every"] = int(every)
+        except ValueError:
+            chore["every"] = every
         # An empty date is today: "every 4 days" with nothing else said means
         # starting now.
         chore["starting"] = form.get("starting", "").strip() or today.isoformat()
@@ -325,15 +328,20 @@ def describe_schedule(chore):
 
 
 def describe_turn(chore, today):
-    """Who is next on a chore and, unless that is today, when."""
+    """Whose turn a chore is today, or who is next and when.
+
+    Two keys and at most one of them filled: `today` is a name, for the pill
+    on the row, and `next` is a sentence for the line under it. A name and a
+    date together are too long for a pill on a phone.
+    """
     turn = next_turn(chore, today)
     if turn is None:
-        return ""
+        return {"today": "", "next": ""}
     ahead = (turn["date"] - today).days
     if ahead == 0:
-        return turn["assigned_to"]
+        return {"today": turn["assigned_to"], "next": ""}
     when = turn["date"].strftime("%a" if ahead < 7 else "%-d %b")
-    return f"{turn['assigned_to']} · {when}"
+    return {"today": "", "next": f"Next: {turn['assigned_to']} on {when}"}
 
 
 def validate(section, item, today):

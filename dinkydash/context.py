@@ -105,13 +105,16 @@ def chore_weekdays(chore):
     Empty when it names none, which means it is not limited by weekday. A
     hand-written file may say `Monday` or `MON`; the first three letters
     decide, and a word that is not a day is ignored rather than raised, so one
-    typo cannot take the chores off the dashboard.
+    typo cannot take the chores off the dashboard. Nor is a value that is no
+    list at all, such as a number.
     """
     days = chore.get("days")
     if isinstance(days, str):
         days = [days]
+    if not isinstance(days, (list, tuple)):
+        return []
     found = set()
-    for day in days or []:
+    for day in days:
         key = str(day).strip().lower()[:3]
         if key in WEEKDAYS:
             found.add(WEEKDAYS.index(key))
