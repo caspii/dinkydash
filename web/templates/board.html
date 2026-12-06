@@ -187,11 +187,27 @@
             letter-spacing: 0.14em;
             color: var(--accent);
         }
+        .family { min-width: 0; overflow-wrap: break-word; }
+        /* The date and the time of day read as one thing, at the right edge. */
+        .when { display: flex; align-items: baseline; flex-shrink: 0; }
+        .when > * + * { margin-left: 0.8rem; }
         .date { font-size: 1.1rem; font-weight: 700; color: var(--text-muted); }
+        /* The time of day, written by the script at the foot: a page cannot
+           tick without one, and a time that stands still is worse than none,
+           so it is empty until the script fills it. The line height is the
+           digits' own, so the larger type costs the header very little. */
+        .clock {
+            font-size: 1.7rem;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--text);
+            white-space: nowrap;
+        }
+        .clock:empty { display: none; }
         /* Numbers are set in the headline's face, Inter, with equal-width
            digits, so a column of times lines up and a countdown does not
            shift sideways when its number changes. Words stay in Nunito. */
-        .date, .event-time, .countdown strong {
+        .date, .clock, .event-time, .countdown strong {
             font-family: 'Inter', 'Nunito', system-ui, -apple-system, sans-serif;
             font-variant-numeric: tabular-nums;
             letter-spacing: -0.02em;
@@ -285,7 +301,7 @@
         }
         /* "am" / "pm" read as part of the time, a step down from the digits,
            so the column does not have to be as wide as the suffix at full size. */
-        .event-time .meridiem { font-size: 0.65em; margin-left: 0.2em; }
+        .event-time .meridiem, .clock .meridiem { font-size: 0.65em; margin-left: 0.2em; }
         .event-time.all-day { font-size: 1.25rem; line-height: 1.25; }
         .event-title {
             font-size: 1.9rem;
@@ -459,6 +475,8 @@
             .banner svg { margin-right: 0; }
             .head { gap: 1rem; }
             .head > * + * { margin-left: 0; }
+            .when { gap: 0.8rem; }
+            .when > * + * { margin-left: 0; }
             .body { gap: 1.35rem; }
             .body > * + * { margin-top: 0; }
             .events { gap: 0.65rem; }
@@ -521,7 +539,13 @@
 <div class="board">
     <div class="head">
         <div class="family">{{ view.family_name }}</div>
-        <div class="date">{{ view.date_display }}</div>
+        <div class="when">
+            <div class="date">{{ view.date_display }}</div>
+            {# Filled in and kept to the minute by the script below. A frozen
+               dashboard has none: its date is paused, and a running clock
+               beside a date that is not today's would say otherwise. #}
+            {% if view.state != 'frozen' %}<div class="clock"></div>{% endif %}
+        </div>
     </div>
 
     {% if view.headline %}
@@ -599,7 +623,7 @@
 <div class="offline" role="status" hidden></div>
 
 <script>
-/* Two jobs in one script, because the second has to call the first.
+/* Three jobs in one script, because the later ones have to call the first.
 
    1. Fitting. One root value still drives every size — it is just measured now
    instead of guessed. The font-size in the stylesheet stays as the no-JS
@@ -618,7 +642,11 @@
    kiosk has nobody to press Back. A fetch that fails leaves the last good
    dashboard where it is, with a badge saying when it was last updated, and
    tries again in a minute. The <noscript> meta refresh in the head does what
-   this used to do for a browser with scripting off. */
+   this used to do for a browser with scripting off.
+
+   3. The time of day. The server cannot tick, so the clock in the header is
+   written here, once a minute, in the family's zone and the family's choice
+   of 12 or 24 hours. */
 (function () {
     var root = document.documentElement;
 
@@ -751,6 +779,61 @@
         if (!fitSize(room, FLOOR)) fitSize(room, 11);
     }
 
+    /* ---- the clock ------------------------------------------------------ */
+
+    var drawn = -1;      // the minute of the day on screen; -1 when there is no clock
+    var newDay = null;   // set below, where the page can fetch its next copy
+
+    // The hour and minute in the family's zone, which is what every other
+    // time on the dashboard is in. Read out of a formatted string because
+    // that is the one form every browser with `Intl` has. A browser without
+    // it, or one that does not know the zone, throws, and the device's own
+    // clock is then close enough.
+    function timeIn(zone) {
+        var now = new Date();
+        try {
+            var text = new Intl.DateTimeFormat("en-GB", {
+                hour: "2-digit", minute: "2-digit", hour12: false, timeZone: zone
+            }).format(now);
+            var found = /(\d+)\D+(\d+)/.exec(text);
+            // Some engines write midnight as 24:00.
+            if (found) { return [parseInt(found[1], 10) % 24, parseInt(found[2], 10)]; }
+        } catch (e) {}
+        return [now.getHours(), now.getMinutes()];
+    }
+
+    // The two shapes are the ones `dinkydash/clock.py` writes, so the clock
+    // reads like the agenda under it: `08:20`, or `8:20` and a smaller `am`.
+    function drawClock() {
+        var face = document.querySelector(".clock");
+        if (!face) { return -1; }
+        var time = timeIn(document.body.getAttribute("data-timezone") || undefined);
+        var hour = time[0], minute = time[1];
+        var minutes = (minute < 10 ? "0" : "") + minute;
+        if (root.getAttribute("data-clock") === "12h") {
+            face.textContent = (hour % 12 || 12) + ":" + minutes;
+            var suffix = document.createElement("span");
+            suffix.className = "meridiem";
+            suffix.textContent = hour < 12 ? "am" : "pm";
+            face.appendChild(suffix);
+        } else {
+            face.textContent = (hour < 10 ? "0" : "") + hour + ":" + minutes;
+        }
+        return hour * 60 + minute;
+    }
+
+    // Once a minute, on the minute. A time earlier than the one before it
+    // means midnight has passed, and the date beside the clock, the turns and
+    // the agenda are all yesterday's: fetch the next copy now, not when the
+    // refresh timer gets to it.
+    function tick() {
+        var minute = drawClock();
+        if (minute >= 0 && minute < drawn && newDay) { newDay(); }
+        drawn = minute;
+        setTimeout(tick, 60000 - Date.now() % 60000 + 50);
+    }
+
+    tick();   // before the first fit, so the header is measured with its clock
     fit();
     window.addEventListener("resize", fit);
     /* Nunito and Inter arrive after the first paint and set taller lines than the
@@ -781,6 +864,7 @@
         clearTimeout(timer);
         timer = setTimeout(refresh, seconds * 1000);
     }
+    newDay = function () { later(2); };
 
     // CSS width x height @ devicePixelRatio. The first load is the navigation
     // itself and sends nothing; this runs on the refresh, which the timer
@@ -877,6 +961,7 @@
         var scripts = next.body.querySelectorAll("script");
         for (var i = 0; i < scripts.length; i++) { scripts[i].parentNode.removeChild(scripts[i]); }
         document.body.parentNode.replaceChild(next.body, document.body);
+        drawn = drawClock();   // the new body arrives with an empty clock
         fit();
     }
 

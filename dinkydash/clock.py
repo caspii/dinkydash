@@ -9,6 +9,10 @@ Times are *stored* in one shape — `%H:%M`, with the event's full ISO `start`
 beside it — and written for a reader at the point of display. That is what lets
 the setting take effect on the next redraw rather than on the next calendar
 fetch, and it keeps one shape in the store for both modes.
+
+The time of day in the dashboard's header is the one time not written here: it
+has to tick in the browser, so the script in `web/templates/board.html` writes
+the same two shapes. Change a shape here and change it there.
 """
 
 from datetime import datetime, time

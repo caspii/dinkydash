@@ -450,7 +450,9 @@ to tell you.
   (`25 December`, not `December 25`).
 - **Times are 24-hour by default** (`08:20`), and a family can choose 12-hour (`8:20 am`) instead.
   Every displayed time goes through `dinkydash/clock.py`, which is also the *only* place the two
-  shapes are written — a `%H:%M` anywhere else is a time that will not follow the setting. Stored
+  shapes are written — a `%H:%M` anywhere else is a time that will not follow the setting. The one exception is the
+  live clock in the dashboard's header: the server cannot tick, so the script in `board.html`
+  writes the same two shapes in the browser. Stored
   times keep one shape in both modes; the reader's shape is applied at the point of display, so a
   change shows on the next redraw rather than on the next calendar fetch.
 - The dashboard is sized in `rem` off one root. The stylesheet fallback is `clamp(12px, 3.2vh, 40px)`;

@@ -327,6 +327,21 @@ hand the way it already did the theme; forget that and a family who changes the 
 times in the old column until something forces a real reload. The times themselves are written in
 `dinkydash/clock.py` — see the root `CLAUDE.md`. The span is added in the dashboard template only.
 
+**The header's clock is the script's, and the server writes no time into it.** `.clock` sits
+beside the date in `.when` and arrives empty; `drawClock()` fills it once a minute, on the
+minute, with the hour and minute in the family's `data-timezone` and the shape `data-clock`
+asks for — the two shapes of `dinkydash/clock.py`, with the same smaller `meridiem` span the
+agenda uses. Empty is the no-script state on purpose (`.clock:empty` takes no room): a time that
+stands still is worse than none. The hour and minute are read out of an `Intl` formatted string
+rather than `formatToParts`, which older tablets lack, and a browser with no `Intl`, or one that
+does not know the zone, falls back to the device's own clock. **A swap brings a new, empty
+clock**, so `swap()` draws it before it fits. **A time earlier than the last one drawn is
+midnight**, and the script fetches the next copy two seconds later instead of waiting for the
+refresh timer, so the date, the turns and the agenda change with the clock. A frozen dashboard
+has no clock, because its date is paused. Its line height is 1, so at 1.7rem it adds nothing to
+the header at 800x480; `tests/test_board_clock.py` pins the contract, and the ticking is checked
+in a browser with `page.clock`.
+
 **The agenda's row budget.** `MAX_EVENTS = 5` is the budget for the whole agenda, not today's cap.
 Today fills it first; tomorrow tops up whatever is left, capped again at `MAX_TOMORROW = 3` so it
 stays a footnote even on an empty day. A five-event day therefore renders exactly as it did before
