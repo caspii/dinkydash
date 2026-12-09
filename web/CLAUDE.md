@@ -338,8 +338,8 @@ does not know the zone, falls back to the device's own clock. **A swap brings a 
 clock**, so `swap()` draws it before it fits. **A time earlier than the last one drawn is
 midnight**, and the script fetches the next copy two seconds later instead of waiting for the
 refresh timer, so the date, the turns and the agenda change with the clock. A frozen dashboard
-has no clock, because its date is paused. Its line height is 1, so at 1.7rem it adds nothing to
-the header at 800x480; `tests/test_board_clock.py` pins the contract, and the ticking is checked
+has no clock, because its date is paused. It is the date's size and weight, 1.1rem, in `--text` where the date is muted, so it
+adds no height to the header; `tests/test_board_clock.py` pins the contract, and the ticking is checked
 in a browser with `page.clock`.
 
 **The agenda's row budget.** `MAX_EVENTS = 5` is the budget for the whole agenda, not today's cap.
