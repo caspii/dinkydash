@@ -1,0 +1,47 @@
+{# The page at the end of the link in a trial email. Like `auth/landing.html`,
+   the one thing it must not do is press its own button: a mail scanner opens
+   every link, and only a person fills in a form. So no script at all, no
+   counter, no prefetch, and a button that says what it does. #}
+{% extends "settings/base.html" %}
+{% block title %}Stop trial emails{% endblock %}
+{% block manifest %}{% endblock %}
+{% block feedback %}{% endblock %}
+{% block speculation %}{% endblock %}
+{% block interactions %}{% endblock %}
+
+{% block appbar %}
+<h1 class="wordmark">DinkyDash</h1>
+{% endblock %}
+
+{% block content %}
+<div class="card pad" style="display:flex;flex-direction:column;gap:0.875rem;">
+{% if stopped %}
+    <div>
+        <div class="card-title">Done</div>
+        <div class="hint" style="margin-top:0.1875rem;">
+            You won't get any more emails about your trial. Sign-in links you ask
+            for will still arrive, and so will anything about a subscription you've
+            paid for.
+        </div>
+    </div>
+{% else %}
+    <div>
+        <div class="card-title">Stop trial emails</div>
+        <div class="hint" style="margin-top:0.1875rem;">
+            Press the button and we won't send you any more emails about your
+            trial. Sign-in links you ask for will still arrive, and so will
+            anything about a subscription you've paid for.
+        </div>
+    </div>
+    <form method="post" action="{{ url_for('stop.stop') }}"
+          style="display:flex;flex-direction:column;gap:0.875rem;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="t" value="{{ token }}">
+        <button class="btn" type="submit">Stop these emails</button>
+    </form>
+    <div class="hint">
+        Didn't mean to? Close this page and nothing changes.
+    </div>
+{% endif %}
+</div>
+{% endblock %}

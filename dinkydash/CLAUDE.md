@@ -68,7 +68,7 @@ thirty-day session can outlive the account it names, and that should sign the ho
 500. Catching the bare parent would swallow `KeyError` and `IndexError` too, which is to say every
 real bug, and send it to the login page.
 
-Four things are unscoped, all deliberately outside the store rather than weakening it, and each
+Five things are unscoped, all deliberately outside the store rather than weakening it, and each
 because there is no family to scope *to*:
 
 - **`worker.family_ids`**, whose whole job is to walk every family;
@@ -87,10 +87,13 @@ because there is no family to scope *to*:
   are left out, and the page does not call Stripe. Its `roster` is wider, and
   deliberately only so wide — the address, the platform's bookkeeping columns and the reported
   screen sizes on the newest families, never `config`, and no id in or out. `screen_sizes` on
-  the same page is a count per size and a time, and carries no family id either.
+  the same page is a count per size and a time, and carries no family id either;
+- **`dinkydash/trial_mail.py`**, which resolves the token in a trial email's stop link to a person
+  and sets one timestamp on them. Whoever presses it has no session; the token stops their trial
+  emails and does nothing else, and nothing is read back.
 
 Each of the first three hands its result to a `PostgresStore` built for exactly one family, and the
-fourth never reaches one family at all, so the rule that matters is untouched. `web/family.py`
+last two never reach one family's data at all, so the rule that matters is untouched. `web/family.py`
 is where the second and third arrive, and it has both doors in one file on purpose — `is_admin`,
 the gate on the operator's page, sits beside them for the same reason: if another is ever added it
 should be as obvious as those are.

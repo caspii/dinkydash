@@ -149,7 +149,8 @@ is a different product on the same code. The rules, each enforced in the named f
   rate-limited, refused by the bot check, or when the send fails — it is also the sign-up form, so
   there is no second route to give the game away. The family is created when the link is spent,
   not when the form is posted, so a stranger's POST costs an email and not a trial.
-- **Tokens stay out of logs.** Login tokens ride in `?t=`; screen tokens are in `/s/<token>`.
+- **Tokens stay out of logs.** Login tokens and the trial emails' stop links ride in `?t=`;
+  screen tokens are in `/s/<token>`.
   The gunicorn access format uses `%(U)s`, and `auth.NoTokens` scrubs both from both request
   loggers (`tests/test_auth.py`, `tests/test_screen.py`).
 - **Screen tokens never expire**, so `/s/<token>` is `noindex`, `no-store`, makes no third-party
@@ -260,6 +261,7 @@ dinkydash/
 ├── budget.py          what a family may spend on the model, and what everybody may
 │                     (`accounts.delete_family` is the hard delete)
 ├── billing.py         hosted subscriptions: Stripe owns payments, Postgres owns access (cloud only)
+├── trial_mail.py      the trial's four emails, and when each is owed (cloud only)
 ├── lifecycle.py       trial and access boundaries, on the database's aware clock (cloud only)
 ├── growth.py          signups and activations per day, with no family in the row (cloud only)
 ├── sentry.py          error reports and the worker's check-in, and what neither may carry (cloud only)

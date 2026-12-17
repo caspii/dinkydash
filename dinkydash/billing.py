@@ -400,23 +400,17 @@ def housekeeping(pool, billing):
             break  # An API outage should cost one bounded request, not twenty.
     if not billing.ready:
         return
+    from . import trial_mail
     with pool.connection() as conn, conn.cursor() as cur:
-        cur.execute(
-            """INSERT INTO billing_notifications (family_id, notice_key, kind)
-               SELECT id, 'trial-ending', 'trial_ending' FROM families
-               WHERE status = 'trialing' AND trial_ends_at > now()
-                 AND trial_ends_at <= now() + interval '3 days'
-               ON CONFLICT DO NOTHING""",
-        )
+        trial_mail.enqueue(cur)
     deliver_notifications(pool, billing.origin)
 
 
 def notification_text(kind, row):
-    """Recheck relevance at send time: a recovered payment needs no warning."""
-    if kind == "trial_ending" and row["status"] == "trialing" and row["trial_ends_at"] > row["now"]:
-        return ("Your DinkyDash trial is ending",
-                f"Your trial ends on {row['trial_ends_at']:%-d %B %Y}. Choose a subscription "
-                "to keep your dashboard updating. No payment has been scheduled.")
+    """Recheck relevance at send time: a recovered payment needs no warning.
+
+    The subscription notices only; the trial's own emails are `trial_mail`'s.
+    """
     if kind == "payment_failed" and row["subscription_status"] in {"past_due", "unpaid"}:
         return ("Your DinkyDash payment needs attention",
                 "Your subscription payment could not be completed. Please update your payment "
@@ -439,7 +433,7 @@ def deliver_notifications(pool, origin):
     A crash after SendGrid accepts a message but before commit can repeat it;
     ordinary webhook retries and concurrent workers cannot enqueue it twice.
     """
-    from . import mail
+    from . import mail, trial_mail
     for _ in range(20):
         with pool.connection() as conn, conn.cursor() as cur:
             cur.execute(
@@ -453,11 +447,16 @@ def deliver_notifications(pool, origin):
             if not pending:
                 return
             family_id, key, kind, address = pending
-            message = notification_text(kind, family(cur, family_id))
+            if kind in trial_mail.KINDS:
+                message = trial_mail.message(kind, trial_mail.details(cur, family_id), origin)
+            else:
+                message = notification_text(kind, family(cur, family_id))
+                if message:
+                    message = (message[0], message[1] + "\n\n" + origin + "/settings/billing")
             try:
                 if message and address:
                     subject, body = message
-                    mail.send(address, subject, body + "\n\n" + origin + "/settings/billing")
+                    mail.send(address, subject, body)
             except mail.MailError:
                 log.warning("A billing notification could not be sent; retrying later.")
                 cur.execute(
