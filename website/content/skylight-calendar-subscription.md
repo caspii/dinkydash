@@ -1,8 +1,8 @@
 ---
 title: Does the Skylight Calendar Require a Subscription? (2026)
-seo_title: "Does the Skylight Calendar Require a Subscription? (2026)"
+seo_title: "Does Skylight Need a Subscription? What You Lose Without It"
 template: page.html
-description: "Short answer: no for the basics, but the good stuff costs $79/year. What Skylight Plus covers in 2026, the real first-year cost, and the alternatives."
+description: "Not for the calendar. Meal planning, Magic Import, chore rewards and photos need Plus at $79 a year. The three-year cost, and three ways to skip it."
 faq:
   - q: "Does the Skylight Calendar require a subscription?"
     a: "No. Calendar syncing, the shared family view, basic chore charts and lists all work on the device you bought, with no subscription. The extras — meal planning, Magic Import, chore rewards and the photo screensaver — need Skylight Plus at $79 per year."
@@ -45,7 +45,7 @@ You have three subscription-free routes:
 
 1. **Skylight without Plus** — keep the core calendar, skip the extras.
 2. **Cozyla** — dedicated hardware whose core calendar, chores and routines need no subscription. An optional Calendar Essential plan auto-renews at $79.99/yr and covers meal planning, custom screensavers and the AI voice agent.
-3. **Free software on a screen you already own** — [DinkyDash](/) is open source and turns any TV, tablet, or Raspberry Pi into a family calendar with chore rotations, countdowns, and an AI-written daily headline. Hardware cost: $0 if you own a spare screen, [about $150 for a tidy Raspberry Pi build](/diy-skylight-calendar/). If you run it yourself, there's no subscription, and the only running cost is about $0.13 a month for the AI headline. If you'd rather we host it, it's $39 a year after a free 14-day trial.
+3. **Free software on a screen you already own** — [DinkyDash](/) is open source and turns any TV, tablet, or Raspberry Pi into a family calendar with chore rotations, countdowns, and an AI-written daily headline. Hardware cost: $0 if you own a spare screen, [about $150 for a tidy Raspberry Pi build](/diy-skylight-calendar/). If you run it yourself, there's no subscription, and the only running cost is about $0.13 a month for the AI headline. If you'd rather we host it, [start a free 14-day trial](https://app.dinkydash.co/login) with no card required. After that it's $39 a year.
 
 For the full field, see our guide to [the 8 best Skylight Calendar alternatives](/skylight-calendar-alternatives/).
 

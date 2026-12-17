@@ -1,12 +1,13 @@
 ---
 title: The 8 Best Skylight Calendar Alternatives in 2026
+seo_title: "8 Best Skylight Calendar Alternatives and Dupes (2026)"
 template: page.html
 description: Looking for a Skylight Calendar alternative without the $299.99+ price tag or the $79/year subscription? Eight options, including free ones for screens you own.
 ---
 
 The Skylight Calendar is a lovely idea: your family's schedule, big and glanceable, on the kitchen wall. But between the hardware ($299.99 for the 15″ Calendar 2, $599.99 for the 27″ Calendar Max) and the optional $79/year Plus subscription for features like meal planning and chore rewards, plenty of families go looking for alternatives before checking out.
 
-The good news: you have real options — including some that cost nothing because they run on a screen you already own.
+The good news: you have real options. Cozyla is the closest thing to a cheaper Skylight dupe, and some of the others cost nothing because they run on a screen you already own.
 
 ![The same family calendar dashboard running on a TV, an old iPad, and a Raspberry Pi touchscreen](/images/any-screen-family-calendar.webp)
 

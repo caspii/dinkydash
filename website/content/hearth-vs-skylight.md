@@ -1,8 +1,8 @@
 ---
 title: "Hearth vs Skylight (2026): Prices, Subscriptions, and Which to Buy"
-seo_title: "Hearth vs Skylight 2026: Prices, Subscriptions, Which to Buy"
+seo_title: "Hearth vs Skylight (2026): The Real 3-Year Cost of Each"
 template: page.html
-description: Hearth Display ($699 + $9/mo) vs Skylight Calendar ($299.99–$599.99) compared honestly, plus a third option that runs on a screen you already own.
+description: Hearth runs about $958 over three years and a Skylight Max with Plus about $837. Which suits your family, and a third option on a screen you own.
 ---
 
 Comparing the two big family-calendar displays? Here's the short version: **Skylight** is the calendar-first option with a lower entry price and an optional subscription. **Hearth** is the routines-first option — beloved by families managing ADHD and complex mornings — with a higher price and a required membership. And there's a third path that costs almost nothing, which we'll get to.
@@ -39,6 +39,6 @@ Hearth is designed around *routines*, not just events: visual morning and evenin
 
 Both products are, at heart, a screen showing your family's day. If you have an old tablet, a TV, or about $150 for a Raspberry Pi, software gives you the same glanceable calendar, with chore rotations and countdowns, and no touchscreen to buy.
 
-That's what [DinkyDash](/) does. It's open source and free to run yourself, or we host it for $39 a year after a 14-day free trial. It also puts a fresh headline about the day at the top of the screen, which neither of these does. See [how to build one in an afternoon](/diy-skylight-calendar/), or compare [all eight Skylight alternatives](/skylight-calendar-alternatives/).
+That's what [DinkyDash](/) does. It's open source and free to run yourself, or we host it for $39 a year after a [free 14-day trial](https://app.dinkydash.co/login), with no card required. It also puts a fresh headline about the day at the top of the screen, which neither of these does. See [how to build one in an afternoon](/diy-skylight-calendar/), or compare [all eight Skylight alternatives](/skylight-calendar-alternatives/).
 
 If the bring-your-own-screen route is the one that interests you, [DAKboard vs Skylight vs DinkyDash](/dakboard-vs-skylight/) compares the three on hardware cost, subscription, setup effort, and what happens when it breaks.

@@ -95,6 +95,21 @@ class TestCapturedAtSignup:
         finally:
             forget(pg_pool, NEWCOMER)
 
+    def test_an_organic_visit_stores_its_landing_page_and_referrer(
+            self, client, sent, pg_pool):
+        """A search visit has no campaign parameters; the page it found is the signal."""
+        cookie = quote(json.dumps({"landing_page": "/diy-skylight-calendar/",
+                                   "referrer": "www.google.com"}))
+        try:
+            client.post("/login", data={"email": NEWCOMER},
+                       headers={"Cookie": f"dd_ft={cookie}"})
+            open_the_link(client, link_in(sent[-1]))
+            assert first_touch_for(pg_pool, NEWCOMER) == {
+                "landing_page": "/diy-skylight-calendar/", "referrer": "www.google.com",
+            }
+        finally:
+            forget(pg_pool, NEWCOMER)
+
     def test_nothing_on_the_request_stores_nothing(self, client, sent, pg_pool):
         try:
             client.post("/login", data={"email": NEWCOMER})

@@ -5,7 +5,7 @@ template: page.html
 description: What DinkyDash stores about your family, who it's sent to, how long it's kept, and how to get a copy or delete it, for the hosted version of DinkyDash.
 ---
 
-*Last updated: 22 October 2026.*
+*Last updated: 17 December 2026.*
 
 DinkyDash puts a family's day on a screen. That means the things it holds are a
 household's names, dates of birth and movements — which is about as personal as
@@ -60,9 +60,17 @@ chart. Fathom sees any campaign parameters on the link that brought you
 here; Ahrefs no longer does.
 <!-- Source: https://business.safety.google/privacy/ -->
 We also use Google Ads tags on the marketing site, the sign-in pages and the
-page shown after you subscribe, to measure sign-ups and subscriptions, and we
-store the campaign details — such as a utm or gclid value — that first
-brought you here on your account.
+page shown after you subscribe, to measure sign-ups and subscriptions.
+
+**We note how you first found us.** The first time you open a page on
+`dinkydash.co`, it sets a cookie called `dd_ft` for 90 days. It holds the
+page you opened (just the page, like `/diy-skylight-calendar/`), the name
+of the site that linked you there (like `www.google.com`, never the page on
+that site or what you searched for), and any campaign details on the link,
+such as a utm or gclid value. If you sign up, we store those on your account
+so we can tell which of our pages bring families here. It never holds your
+name, your email address or anything you typed, and it's deleted with your
+account.
 
 ## Where it goes
 
