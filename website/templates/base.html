@@ -639,12 +639,14 @@
 <!-- Ahrefs analytics -->
 <script src="https://analytics.ahrefs.com/analytics.js" data-key="NInZX5cjFNqKC44BBPaEBA" data-page-location="{{ canonical_url }}" async></script>
 <!-- / Ahrefs analytics -->
-{# The first-touch cookie: whatever campaign parameters are on the address
-   that first brought this browser here, kept for 90 days so a sign-up on
-   `app.dinkydash.co` days later can still read them (`dinkydash/attribution.py`).
-   Set once — a later visit with different parameters must not overwrite the
-   first one — and only on this domain, so a local checkout of the site does
-   not fail trying to set a cookie for `dinkydash.co`. #}
+{# The first-touch cookie: the page this browser first landed on, the site
+   that linked it there, and any campaign parameters on that address, kept for
+   90 days so a sign-up on `app.dinkydash.co` days later can still read them
+   (`dinkydash/attribution.py`). The page is the path alone and the referrer
+   the host name alone, so neither can carry a search term or an address.
+   Set once — a later visit must not overwrite the first one — and only on
+   this domain, so a local checkout of the site does not fail trying to set a
+   cookie for `dinkydash.co`. #}
 <script>
 (function () {
     if (document.cookie.indexOf("dd_ft=") !== -1) return;
@@ -657,6 +659,15 @@
         var value = params.get(key);
         if (value && safe.test(value)) touch[key] = value;
     });
+    if (/^\/[A-Za-z0-9._~\/-]{0,199}$/.test(location.pathname)) {
+        touch.landing_page = location.pathname;
+    }
+    try {
+        var from = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : "";
+        if (from && !/(^|\.)dinkydash\.co$/.test(from) && /^[a-z0-9.-]{1,200}$/.test(from)) {
+            touch.referrer = from;
+        }
+    } catch (e) {}
     if (!Object.keys(touch).length) return;
     var expires = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toUTCString();
     var domain = /(^|\.)dinkydash\.co$/.test(location.hostname) ? "; domain=.dinkydash.co" : "";

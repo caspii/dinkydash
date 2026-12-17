@@ -1,8 +1,8 @@
 ---
 title: "Echo Show as a Family Calendar Display: What Works, and What Doesn't"
-seo_title: "Echo Show Calendar Display: The Honest Guide"
+seo_title: "Echo Show Calendar View: How to Show Your Family Calendar"
 template: page.html
-description: An Echo Show can show your calendar through Alexa's own calendar linking. What it can't do is stay on a web dashboard, because its browser closes itself.
+description: How to show a Google, iCloud or Outlook calendar on an Echo Show from the Alexa app, and why a web dashboard won't stay open on one.
 faq:
   - q: "Can an Echo Show display my family calendar?"
     a: "Yes, through Alexa's own calendar feature. Link a Google, Microsoft or iCloud calendar in the Alexa app under Settings, Calendar, and the Echo Show displays it and answers questions about it. This is the route that works."

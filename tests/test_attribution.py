@@ -1,7 +1,7 @@
 """First-touch parsing, with no Flask and no database.
 
-`dinkydash/attribution.py` only ever keeps the eight known fields, trimmed and
-length-limited, so a cookie or a query string cannot smuggle anything else
+`dinkydash/attribution.py` only ever keeps the known fields, trimmed and
+length-limited, with the landing page and referrer held to a shape, so a cookie or a query string cannot smuggle anything else
 into a family's `first_touch` column. `web.attribution.capture` takes its
 request and session as plain duck-typed objects, so it is tested the same
 way, with no app context.
@@ -44,15 +44,57 @@ class TestFromMapping:
         assert attribution.from_mapping({}) == {}
         assert attribution.from_mapping(None) == {}
 
-    def test_every_documented_field_is_kept(self):
-        full = {field: field for field in attribution.FIELDS}
+    def test_every_campaign_field_is_kept(self):
+        full = {field: field for field in attribution.CAMPAIGN_FIELDS}
         assert attribution.from_mapping(full) == full
+
+    def test_a_query_string_cannot_set_the_landing_page_or_referrer(self):
+        """Only the marketing site's own script writes those two."""
+        result = attribution.from_mapping({
+            "landing_page": "/diy-skylight-calendar/", "referrer": "www.google.com",
+        })
+        assert result == {}
+
+
+class TestLandingPageAndReferrer:
+    def _cookie(self, **values):
+        return attribution.from_mapping(values, attribution.FIELDS)
+
+    def test_a_page_path_and_a_host_name_are_kept(self):
+        assert self._cookie(landing_page="/diy-skylight-calendar/",
+                            referrer="www.google.com") == {
+            "landing_page": "/diy-skylight-calendar/", "referrer": "www.google.com",
+        }
+
+    def test_the_homepage_is_a_landing_page(self):
+        assert self._cookie(landing_page="/") == {"landing_page": "/"}
+
+    def test_a_landing_page_with_a_query_string_or_fragment_is_dropped(self):
+        for value in ("/login?t=secret", "/page#x", "/a b", "/%40", "https://x.example/",
+                      "relative/"):
+            assert self._cookie(landing_page=value) == {}, value
+
+    def test_a_referrer_that_is_more_than_a_host_name_is_dropped(self):
+        for value in ("https://www.google.com/", "www.google.com/search?q=x",
+                      "WWW.GOOGLE.COM", "someone@example.com", "host name"):
+            assert self._cookie(referrer=value) == {}, value
+
+    def test_a_bad_value_drops_only_itself(self):
+        assert self._cookie(utm_source="news", landing_page="/x?y=1",
+                            referrer="bing.com") == {"utm_source": "news",
+                                                     "referrer": "bing.com"}
 
 
 class TestFromCookie:
     def test_parses_json_and_sanitises_it_the_same_way(self):
         raw = '{"utm_source": "google", "gclid": "abc123", "evil": "<script>"}'
         assert attribution.from_cookie(raw) == {"utm_source": "google", "gclid": "abc123"}
+
+    def test_carries_the_landing_page_and_referrer(self):
+        raw = '{"landing_page": "/dakboard-alternatives/", "referrer": "duckduckgo.com"}'
+        assert attribution.from_cookie(raw) == {
+            "landing_page": "/dakboard-alternatives/", "referrer": "duckduckgo.com",
+        }
 
     def test_unparsable_values_are_empty(self):
         assert attribution.from_cookie("") == {}
