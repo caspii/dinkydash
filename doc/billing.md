@@ -76,8 +76,9 @@ payment attempts cannot extend. Unpaid, paused and canceled subscriptions lapse.
 Access deadlines are checked on the request/tick path even if housekeeping is late.
 The existing 30-day frozen-board display applies after access ends.
 
-The worker queues a reminder three days before an app-managed trial ends and
-delivers payment-failure, cancellation and ended-subscription notices through
+The worker queues the trial's four emails (`dinkydash/trial_mail.py`: setup help,
+a check-in, a reminder three days before an app-managed trial ends, and a note
+after it ended) and delivers payment-failure, cancellation and ended-subscription notices through
 SendGrid. Delivery records deduplicate ordinary webhook retries; failures retry
 after fifteen minutes and stale notices are skipped after recovery. Delivery is
 at least once: a crash after SendGrid accepts mail but before the database commits

@@ -82,9 +82,17 @@ Anthropic so Claude can write the headline. That is the feature. Nothing else
 about you is sent, and it is not used to train
 models.
 
-**SendGrid delivers sign-in links, subscription notices and feedback.** Your
-email address, sign-in link or trial/payment/cancellation notice goes to
-SendGrid for delivery. When you use the feedback form, what you wrote and your
+**SendGrid delivers sign-in links, trial emails, subscription notices and
+feedback.** Your email address, sign-in link or trial/payment/cancellation
+notice goes to SendGrid for delivery. During a trial we send up to four short
+emails from Caspar: help getting the dashboard onto a screen if it isn't on
+one after two days, a check-in a few days after it is, a reminder three days
+before the trial ends, and a note the day after it has ended. They're written
+from whether you've added a calendar, whether a screen has opened the
+dashboard, your trial dates and your time zone, and never include your
+family's names, dates or calendar. Each one ends with a link that stops the
+rest of them. Sign-in links you ask for, and notices about a subscription
+you've paid for, still arrive. When you use the feedback form, what you wrote and your
 address go the same way. Your calendars, family names and dates of birth are
 not included unless you write them in feedback yourself.
 
